@@ -78,14 +78,13 @@ chmod +x run_pipeline.sh
 ```
 
 ---
-
 ## Results & Biological Interpretation
 
 Running the pipeline on the *LDLR* gene (Chr 19, UniProt: P01130) yielded the following structural and evolutionary insights:
 
-* **Data Funnel** — Out of **1,319** raw ClinVar SNV VUS targets, **242** high-confidence pathogenic candidates were isolated following strict frequency and score thresholds.
-* **Structural Impact** — Top variants (such as `p.Cys46Trp`, `p.Asp57His`, `p.Cys63Phe/Tyr`, and `p.Val295Gly`) cluster aggressively inside critical functional zones.
-* **Disulfide Network Disruption** — Mutations like `Cys63` systematically destroy the rigid cysteine residues required to maintain the disulfide bond scaffolding of the ligand-binding domain, explaining the structural mechanism of pathogenicity.
+* **Data Funnel** — Out of **1,187** ClinVar LDLR variants of uncertain significance, **1,101** valid single-nucleotide variants were annotated via Ensembl VEP; joint filtering (`gnomAD < 0.0001`, `SIFT < 0.05`, `PolyPhen-2 > 0.90`) isolated **222** high-confidence pathogenic candidates.
+* **Structural Impact** — Top variants (`p.Cys132Trp`, `p.Asp143His`, `p.Cys149Tyr`, `p.Cys161Gly`, `p.Cys214Ser`) cluster inside the extracellular LDL-receptor class A repeats (3–5) of the ligand-binding domain.
+* **Disulfide Network Disruption** — Four of the five top candidates substitute conserved cysteine residues (`Cys132`, `Cys149`, `Cys161`, `Cys214`), destroying the disulfide-bond scaffolding that stabilizes the ligand-binding repeats and explaining the structural mechanism of pathogenicity.
 
 ### 3D Structural Validation (PyMOL)
 
@@ -97,16 +96,16 @@ bg_color white
 hide everything
 show cartoon
 color gray70, ldlr
-select pathogenic_vus, resi 46+57+63+295
+select pathogenic_vus, resi 132+143+149+161+214
 show sticks, pathogenic_vus
 color red, pathogenic_vus
-select disulfides, resname CYS and resi 40-80
+select disulfides, resname CYS and resi 130-220
 show sticks, disulfides
 color yellow, disulfides
 color red, pathogenic_vus
 zoom pathogenic_vus, 15
 ray 1600, 1200
-png figurr1_ldlr_final.png, dpi=300
+png figure1_ldlr_final.png, dpi=300
 ```
 
 ---
