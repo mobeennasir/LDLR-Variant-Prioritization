@@ -33,7 +33,7 @@ The workflow is managed via a fault-tolerant Bash orchestrator (`run_pipeline.sh
 ├── map_domains.py           # Canonical transcript & HGVS domain mapping module
 ├── download_structure.py    # Dynamic AlphaFold CIF fetcher module
 ├── top_LDLR_candidates.csv  # Mathematically prioritized variant dataset
-├── figurr1_ldlr_final.png   # 3D PyMOL structural visualization figure
+├── figure1_ldlr_final.png   # 3D PyMOL structural visualization figure
 └── README.md                # Project documentation
 ```
 
