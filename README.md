@@ -2,6 +2,10 @@
 
 ### High-Throughput Computational Reclassification of Variants of Uncertain Significance (VUS) in Familial Hypercholesterolemia
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23323333.svg)](https://doi.org/10.5281/zenodo.23323333)
+
+**Preprint:** Nasir, M. (2026). *A High-Throughput Programmatic Pipeline for Computational Reclassification of Variants of Uncertain Significance in LDLR: Structural Evidence for Disruption of the LDL-Receptor Class A Ligand-Binding Repeats.* Zenodo. https://doi.org/10.5281/zenodo.23323333
+
 ---
 
 ## Overview
