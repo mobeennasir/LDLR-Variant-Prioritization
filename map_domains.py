@@ -50,8 +50,21 @@ try:
         input_str = var_data.get('input', '')
         genomic_pos = input_str.split(':')[1].split('-')[0]
         
-        transcript = var_data.get('transcript_consequences', [{}])[0]
+        # BUG FIX (Dec 2026): the old code took transcript_consequences[0],
+        # which is ENST00000252444.11. Its protein carries an 86-aa N-terminal
+        # extension vs UniProt P01130, so its protein positions are +86 — and
+        # the old code compared them directly against UniProt domain ranges,
+        # mis-assigning the variants to LA repeats 3-5 instead of 1-3.
+        # Fix: prefer the MANE Select transcript (ENST00000558518, same
+        # numbering as UniProt P01130); otherwise convert the ENST position
+        # by subtracting 86 before matching domains.
+        consequences = var_data.get('transcript_consequences', [{}])
+        transcript = next(
+            (t for t in consequences if t.get('transcript_id', '').startswith('ENST00000558518')),
+            consequences[0])
         protein_start = transcript.get('protein_start')
+        if protein_start and transcript.get('transcript_id', '').startswith('ENST00000252444'):
+            protein_start = int(protein_start) - 86
         
         # Smart HGVS extraction/fallback
         hgvsp = transcript.get('hgvsp', '')
