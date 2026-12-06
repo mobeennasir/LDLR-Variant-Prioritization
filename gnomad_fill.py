@@ -48,7 +48,8 @@ def fetch_batch(variant_ids, retries=3):
             last_status = r.status_code
             if r.ok:
                 return r.json()
-            print(f"  [Warning] gnomAD HTTP {r.status_code}, retrying "
+            body = r.text[:300].replace("\n", " ")
+            print(f"  [Warning] gnomAD HTTP {r.status_code} ({body}), retrying "
                   f"({attempt + 1}/{retries})...", file=sys.stderr)
         except requests.exceptions.RequestException as e:
             print(f"  [Warning] gnomAD request failed ({e}), retrying "
@@ -77,7 +78,9 @@ def main():
     ap = argparse.ArgumentParser(description="Fill gnomAD frequencies from gnomAD directly")
     ap.add_argument("--input", required=True, help="Annotated CSV from annotate_gene.py")
     ap.add_argument("--output", required=True, help="Output CSV with gnomAD_Freq filled")
-    ap.add_argument("--batch", type=int, default=50, help="Variants per gnomAD query (default 50)")
+    ap.add_argument("--batch", type=int, default=25,
+                    help="Variants per gnomAD query (default 25: gnomAD rejects "
+                         "queries costing over 25, one per variant)")
     args = ap.parse_args()
 
     df = pd.read_csv(args.input, dtype=str)

@@ -11,6 +11,12 @@ args = parser.parse_args()
 
 df = pd.read_csv(args.input)
 
+if df.empty:
+    print(f"No candidates in {args.input} — nothing to map.")
+    print(f"{'Genomic_Pos':<15} {'Protein_Change':<18} {'Biological_Domain'}")
+    print("-" * 75)
+    exit(0)
+
 # 1. Fetch gold-standard domain boundaries directly from UniProt
 uniprot_url = f"https://rest.uniprot.org/uniprotkb/{args.uniprot}.json"
 response = requests.get(uniprot_url)
