@@ -1,4 +1,8 @@
 #!/bin/bash
+# Stop at the first failed step instead of running on with stale or missing
+# files and printing a misleading "PIPELINE COMPLETE" (Dec 2026: the run that
+# failed at step 3 went on to print success for steps 4-6 on empty files).
+set -e
 
 # Ensure correct usage
 if [ "$#" -ne 4 ]; then

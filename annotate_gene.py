@@ -97,3 +97,6 @@ for i in range(0, len(variant_queries), batch_size):
 df = pd.DataFrame(results)
 df.to_csv(args.output, index=False)
 print(f"\nSuccess! Saved annotations to {args.output}")
+print(f"Annotated {len(results)} of {total} valid SNVs."
+      + ("" if len(results) == total else
+         f" WARNING: {total - len(results)} variants missing — a batch failed, check the warnings above."))

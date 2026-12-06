@@ -49,12 +49,17 @@ queries = [f"{row['Chromosome']}:{row['Position']}-{row['Position']}:1/{row['Mut
 payload = {"variants": queries}
 
 try:
-    res = requests.post(server+ext, headers=headers, data=json.dumps(payload), timeout=15)
+    res = requests.post(server+ext, headers=headers, data=json.dumps(payload), timeout=30)
     decoded = res.json()
     
     for var_data in decoded:
+        if not isinstance(var_data, dict):
+            # Ensembl returns an error object (not a list) when the query
+            # fails — e.g. an empty variant list. Skip it, don't crash on .get().
+            print(f"Warning: unexpected Ensembl response entry: {var_data}")
+            continue
         input_str = var_data.get('input', '')
-        genomic_pos = input_str.split(':')[1].split('-')[0]
+        genomic_pos = input_str.split(':')[1].split('-')[0] if ':' in input_str else '?'
         
         # BUG FIX (Dec 2026): the old code took transcript_consequences[0],
         # which is ENST00000252444.11. Its protein carries an 86-aa N-terminal
@@ -64,7 +69,10 @@ try:
         # Fix: prefer the MANE Select transcript (ENST00000558518, same
         # numbering as UniProt P01130); otherwise convert the ENST position
         # by subtracting 86 before matching domains.
-        consequences = var_data.get('transcript_consequences', [{}])
+        consequences = var_data.get('transcript_consequences') or []
+        if not consequences:
+            print(f"{genomic_pos:<15} {'Unknown':<18} {'No transcript consequence returned'}")
+            continue
         transcript = next(
             (t for t in consequences if t.get('transcript_id', '').startswith('ENST00000558518')),
             consequences[0])

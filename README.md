@@ -22,7 +22,7 @@ The workflow is managed via a fault-tolerant Bash orchestrator (`run_pipeline.sh
 
 1. **Genomic Data Extraction** — Isolates single-nucleotide VUS from raw ClinVar VCF files using `bcftools`.
 2. **High-Throughput Batch Annotation** — Interfaces with the Ensembl REST Protein–Ensembl API (`/vep/human/region`) via Python (`requests`) with robust retry logic to extract evolutionary (SIFT) and biophysical (PolyPhen-2) metrics.
-3. **gnomAD Frequency Lookup** — Queries the gnomAD GraphQL API directly for each variant's allele frequency (exomes + genomes). This step exists because the Ensembl VEP API returns no allele frequencies for these variants; verified-absent variants are recorded as 0.0 with a `gnomad_found` flag.
+3. **gnomAD Frequency Lookup** — Queries the gnomAD GraphQL API directly for each variant's allele frequency (exomes + genomes). This step exists because the Ensembl VEP API returns no allele frequencies for these variants; verified-absent variants are recorded as 0.0 with a `gnomad_found` flag. At most 25 variants per query (gnomAD rejects costlier queries); a failed batch retries variant by variant, and a variant that still cannot be fetched stays missing rather than being recorded as absent.
 4. **Strict Pathogenicity Filtering** — Applies mathematical cutoffs (`gnomAD < 0.0001`, `SIFT < 0.05`, `PolyPhen-2 > 0.90`) via `pandas` to isolate top-tier candidates.
 5. **Functional Domain Mapping** — Extracts canonical transcript nomenclature (HGVS.p) and structural database classifications (InterPro/Pfam).
 6. **Structural Validation** — Dynamically queries the AlphaFold API to retrieve the latest structural model (.cif) for PyMOL visualization.

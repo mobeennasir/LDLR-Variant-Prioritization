@@ -59,6 +59,41 @@ def fetch_batch(variant_ids, retries=3):
                        f"(last HTTP {last_status})")
 
 
+def fetch_with_fallback(variant_ids):
+    """Fetch one batch, falling back to one-by-one on failure.
+
+    Returns a list of (af, found, ok) per variant, in input order:
+      ok=True, found=True  -> variant in gnomAD, af is its combined AF
+      ok=True, found=False -> variant verified absent, af is 0.0
+      ok=False             -> lookup failed, af is NaN (missing, NOT absent)
+    A failed lookup must never be recorded as absent, so it comes back as
+    NaN and the filter excludes it, with a warning printed.
+    """
+    try:
+        data = fetch_batch(variant_ids)
+    except RuntimeError:
+        print("  [Warning] batch failed, retrying variants one by one...",
+              file=sys.stderr)
+        out = []
+        for vid in variant_ids:
+            try:
+                single = fetch_batch([vid], retries=2)
+                entry = (single.get("data") or {}).get("v0")
+                af, is_found = combined_af(entry)
+                out.append((af, is_found, True))
+            except RuntimeError:
+                print(f"  [Warning] could not fetch {vid}, left as missing",
+                      file=sys.stderr)
+                out.append((float("nan"), False, False))
+        return out
+    payload = data.get("data") or {}
+    out = []
+    for i in range(len(variant_ids)):
+        af, is_found = combined_af(payload.get(f"v{i}"))
+        out.append((af, is_found, True))
+    return out
+
+
 def combined_af(entry):
     """Return (combined AF, found_bool) for one gnomAD variant entry."""
     if not entry:
@@ -95,16 +130,15 @@ def main():
         variant_ids.append(f"{row['Chromosome']}-{row['Position']}-{ref}-{alt}")
 
     freqs, found = [], []
+    n_failed = 0
     n_batches = (len(variant_ids) + args.batch - 1) // args.batch
     for b in range(n_batches):
         chunk = variant_ids[b * args.batch:(b + 1) * args.batch]
-        data = fetch_batch(chunk)
-        payload = data.get("data") or {}
-        for i in range(len(chunk)):
-            entry = payload.get(f"v{i}")
-            af, is_found = combined_af(entry)
+        for af, is_found, ok in fetch_with_fallback(chunk):
             freqs.append(af)
             found.append(is_found)
+            if not ok:
+                n_failed += 1
         print(f"--> gnomAD batch {b + 1}/{n_batches} done "
               f"({min((b + 1) * args.batch, len(variant_ids))}/{len(variant_ids)} variants)")
         time.sleep(1)
@@ -116,6 +150,9 @@ def main():
     print(f"\nSuccess! Saved {args.output}")
     print(f"  {n_found}/{len(df)} variants found in gnomAD "
           f"({len(df) - n_found} verified absent, AF = 0.0)")
+    if n_failed:
+        print(f"  WARNING: {n_failed} variants could not be fetched (left as "
+              f"missing, excluded by the filter) — re-run to fill them")
 
 
 if __name__ == "__main__":
