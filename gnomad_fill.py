@@ -54,7 +54,9 @@ def fetch_batch(variant_ids, retries=3):
         except requests.exceptions.RequestException as e:
             print(f"  [Warning] gnomAD request failed ({e}), retrying "
                   f"({attempt + 1}/{retries})...", file=sys.stderr)
-        time.sleep(5 * (attempt + 1))
+        # A 429 (rate limit) needs a real pause, not a few seconds — and
+        # hammering straight back is what keeps the limit in place.
+        time.sleep(60 if last_status == 429 else 5 * (attempt + 1))
     raise RuntimeError(f"gnomAD query failed after {retries} attempts "
                        f"(last HTTP {last_status})")
 
@@ -72,20 +74,29 @@ def fetch_with_fallback(variant_ids):
     try:
         data = fetch_batch(variant_ids)
     except RuntimeError:
-        print("  [Warning] batch failed, retrying variants one by one...",
+        # One more chance for the whole batch after a real pause (a rate
+        # limit clears in about a minute); going straight to singles while
+        # rate-limited just fires 25 more requests into the same limit.
+        print("  [Warning] batch failed, waiting 60 s and retrying the whole batch once...",
               file=sys.stderr)
-        out = []
-        for vid in variant_ids:
-            try:
-                single = fetch_batch([vid], retries=2)
-                entry = (single.get("data") or {}).get("v0")
-                af, is_found = combined_af(entry)
-                out.append((af, is_found, True))
-            except RuntimeError:
-                print(f"  [Warning] could not fetch {vid}, left as missing",
-                      file=sys.stderr)
-                out.append((float("nan"), False, False))
-        return out
+        time.sleep(60)
+        try:
+            data = fetch_batch(variant_ids, retries=2)
+        except RuntimeError:
+            print("  [Warning] batch still failing, retrying variants one by one...",
+                  file=sys.stderr)
+            out = []
+            for vid in variant_ids:
+                try:
+                    single = fetch_batch([vid], retries=2)
+                    entry = (single.get("data") or {}).get("v0")
+                    af, is_found = combined_af(entry)
+                    out.append((af, is_found, True))
+                except RuntimeError:
+                    print(f"  [Warning] could not fetch {vid}, left as missing",
+                          file=sys.stderr)
+                    out.append((float("nan"), False, False))
+            return out
     payload = data.get("data") or {}
     out = []
     for i in range(len(variant_ids)):
@@ -141,7 +152,7 @@ def main():
                 n_failed += 1
         print(f"--> gnomAD batch {b + 1}/{n_batches} done "
               f"({min((b + 1) * args.batch, len(variant_ids))}/{len(variant_ids)} variants)")
-        time.sleep(1)
+        time.sleep(2)
 
     df["gnomAD_Freq"] = freqs
     df["gnomad_found"] = found

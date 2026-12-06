@@ -49,15 +49,15 @@ for i in range(0, len(variant_queries), batch_size):
     
     for attempt in range(max_retries):
         try:
-            response = requests.post(server+ext, headers=headers, data=json.dumps(payload), timeout=45)
+            response = requests.post(server+ext, headers=headers, data=json.dumps(payload), timeout=120)
             if response.ok:
                 break
             else:
                 print(f"[Warning] Batch {i//batch_size + 1} hiccuped (HTTP {response.status_code}). Retrying ({attempt+1}/{max_retries})...")
-                time.sleep(5)
+                time.sleep(10 * (attempt + 1))
         except requests.exceptions.RequestException as e:
             print(f"[Warning] Batch {i//batch_size + 1} network timeout. Retrying ({attempt+1}/{max_retries})...")
-            time.sleep(5)
+            time.sleep(10 * (attempt + 1))
             
     if response is None or not response.ok:
         print(f"[Error] Batch {i//batch_size + 1} failed after {max_retries} attempts. Skipping.")
