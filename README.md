@@ -18,13 +18,14 @@ This repository houses a fully programmatic, reproducible command-line interface
 
 ## Pipeline Architecture
 
-The workflow is managed via a fault-tolerant Bash orchestrator (`run_pipeline.sh`) executing five core programmatic modules:
+The workflow is managed via a fault-tolerant Bash orchestrator (`run_pipeline.sh`) executing six core programmatic modules:
 
 1. **Genomic Data Extraction** — Isolates single-nucleotide VUS from raw ClinVar VCF files using `bcftools`.
-2. **High-Throughput Batch Annotation** — Interfaces with the Ensembl REST Protein–Ensembl API (`/vep/human/region`) via Python (`requests`) with robust retry logic to extract evolutionary (SIFT), biophysical (PolyPhen-2), and population frequency (gnomAD) metrics.
-3. **Strict Pathogenicity Filtering** — Applies mathematical cutoffs (`gnomAD < 0.0001`, `SIFT < 0.05`, `PolyPhen-2 > 0.90`) via `pandas` to isolate top-tier candidates.
-4. **Functional Domain Mapping** — Extracts canonical transcript nomenclature (HGVS.p) and structural database classifications (InterPro/Pfam).
-5. **Structural Validation** — Dynamically queries the AlphaFold API to retrieve the latest structural model (.cif) for PyMOL visualization.
+2. **High-Throughput Batch Annotation** — Interfaces with the Ensembl REST Protein–Ensembl API (`/vep/human/region`) via Python (`requests`) with robust retry logic to extract evolutionary (SIFT) and biophysical (PolyPhen-2) metrics.
+3. **gnomAD Frequency Lookup** — Queries the gnomAD GraphQL API directly for each variant's allele frequency (exomes + genomes). This step exists because the Ensembl VEP API returns no allele frequencies for these variants; verified-absent variants are recorded as 0.0 with a `gnomad_found` flag.
+4. **Strict Pathogenicity Filtering** — Applies mathematical cutoffs (`gnomAD < 0.0001`, `SIFT < 0.05`, `PolyPhen-2 > 0.90`) via `pandas` to isolate top-tier candidates.
+5. **Functional Domain Mapping** — Extracts canonical transcript nomenclature (HGVS.p) and structural database classifications (InterPro/Pfam).
+6. **Structural Validation** — Dynamically queries the AlphaFold API to retrieve the latest structural model (.cif) for PyMOL visualization.
 
 ---
 
@@ -33,6 +34,7 @@ The workflow is managed via a fault-tolerant Bash orchestrator (`run_pipeline.sh
 ```text
 ├── run_pipeline.sh          # Master Bash orchestrator script
 ├── annotate_gene.py         # Batch Ensembl REST API annotation module
+├── gnomad_fill.py           # Direct gnomAD allele-frequency lookup module
 ├── rank_variants.py         # Multi-parameter clinical filtering module
 ├── map_domains.py           # Canonical transcript & HGVS domain mapping module
 ├── download_structure.py    # Dynamic AlphaFold CIF fetcher module
